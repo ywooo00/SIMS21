@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>운영체제별 특징 관리</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body{
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    /* 커스텀 스크롤바 */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <div class="h-screen flex flex-col">
+    <!-- 헤더 -->
+    <div class="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
+      <div class="flex items-center justify-between">
+        <h1 class="text-xl font-bold text-gray-900">운영체제별 특징</h1>
+        <div class="text-sm text-gray-500">
+          HOME &gt; 관리자 &gt; Download관리 &gt; 
+          <span class="font-medium text-gray-900">운영체제별특징</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 검색 조건 -->
+    <div class="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
+      <div class="bg-gray-50 rounded-lg border border-gray-200 p-4">
+        <div class="grid grid-cols-5 gap-3">
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">대분류</label>
+            <select
+              id="search-category"
+              class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
+              onchange="updateSubCategories(); applyFilters();"
+            >
+              <option value="">전체</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">분류</label>
+            <select
+              id="search-subcategory"
+              class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+              onchange="applyFilters()"
+              disabled
+            >
+              <option value="">전체</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">대그룹</label>
+            <select
+              id="search-group"
+              class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
+              onchange="updateSubGroups(); applyFilters();"
+            >
+              <option value="">전체</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">그룹</label>
+            <select
+              id="search-subgroup"
+              class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+              onchange="applyFilters()"
+              disabled
+            >
+              <option value="">전체</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button
+              onclick="resetSearch()"
+              class="flex items-center gap-1 px-3 py-2 text-sm text-gray-600 border border-gray-300 rounded hover:bg-gray-100"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              초기화
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 메인 컨텐츠 -->
+    <div class="flex flex-1 overflow-hidden">
+      <!-- 왼쪽: 특징 목록 -->
+      <div id="list-panel" class="w-full bg-white flex flex-col h-full transition-all">
+        <!-- 목록 헤더 -->
+        <div class="px-6 py-3 border-b border-gray-200 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-4">
+            <h2 class="font-semibold text-gray-800 flex items-center gap-2">
+              <span class="w-2 h-2 bg-blue-500 rounded-full"></span>
+              운영체제별 특징 목록
+            </h2>
+            <span class="text-sm text-gray-500">총 <span id="total-count">8</span>건</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              onclick="deleteSelected()"
+              id="delete-btn"
+              class="px-3 py-1.5 border border-gray-300 text-gray-400 rounded text-xs font-medium"
+            >
+              삭제 (<span id="selected-count">0</span>)
+            </button>
+            <button
+              onclick="openDetailPanel(null)"
+              class="px-3 py-1.5 bg-blue-500 text-white rounded text-xs font-medium hover:bg-blue-600"
+            >
+              + 신규등록
+            </button>
+          </div>
+        </div>
+
+        <!-- 테이블 -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 sticky top-0">
+              <tr>
+                <th class="w-10 py-3 px-3 border-b border-gray-200">
+                  <input
+                    type="checkbox"
+                    id="select-all"
+                    onchange="toggleSelectAll()"
+                    class="w-4 h-4 rounded"
+                  />
+                </th>
+                <th class="py-3 px-3 text-left text-gray-600 border-b w-24">대분류</th>
+                <th class="py-3 px-3 text-left text-gray-600 border-b w-24">분류</th>
+                <th class="py-3 px-3 text-left text-gray-600 border-b w-32">그룹</th>
+                <th class="py-3 px-3 text-left text-gray-600 border-b w-28">운영체제</th>
+                <th class="py-3 px-3 text-left text-gray-600 border-b">특징</th>
+              </tr>
+            </thead>
+            <tbody id="feature-tbody">
+              <!-- 동적으로 생성됨 -->
+            </tbody>
+          </table>
+
+          <!-- 빈 상태 -->
+          <div id="empty-state" class="hidden flex items-center justify-center h-40 text-gray-400">
+            <div class="text-center">
+              <svg class="w-12 h-12 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <p class="text-sm">검색 결과가 없습니다</p>
+              <p class="text-xs text-gray-400 mt-1">검색 조건을 변경하거나 신규등록을 해주세요</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 페이지네이션 -->
+        <div class="px-6 py-3 border-t border-gray-200 flex items-center justify-between bg-gray-50 shrink-0">
+          <span class="text-xs text-gray-500" id="pagination-info">1-8 / 8건</span>
+          <div class="flex items-center gap-1" id="pagination-buttons">
+            <!-- 동적으로 생성됨 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 오른쪽: 상세/편집 패널 -->
+      <div id="detail-panel" class="hidden w-[30%] bg-gray-50 border-l border-gray-200 flex flex-col h-full">
+        <!-- 패널 헤더 -->
+        <div class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between shrink-0">
+          <div>
+            <h2 class="font-bold text-gray-800" id="detail-title">특징 정보 수정</h2>
+            <p class="text-sm text-gray-500" id="detail-subtitle"></p>
+          </div>
+          <button
+            onclick="closeDetailPanel()"
+            class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- 패널 바디 -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
+          <!-- 분류 정보 -->
+          <div class="bg-white rounded-lg border border-gray-200 p-4">
+            <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+              <span class="w-1 h-4 bg-blue-500 rounded"></span>
+              분류 정보
+            </h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">대분류 <span class="text-red-500">*</span></label>
+                <select
+                  id="detail-category"
+                  class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
+                  onchange="updateDetailSubCategories()"
+                >
+                  <option value="">선택</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">분류 <span class="text-red-500">*</span></label>
+                <select
+                  id="detail-subcategory"
+                  class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                  disabled
+                >
+                  <option value="">선택</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">대그룹 <span class="text-red-500">*</span></label>
+                <select
+                  id="detail-group"
+                  class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
+                  onchange="updateDetailSubGroups()"
+                >
+                  <option value="">선택</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">그룹 <span class="text-red-500">*</span></label>
+                <select
+                  id="detail-subgroup"
+                  class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                  disabled
+                >
+                  <option value="">선택</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 운영체제 -->
+          <div class="bg-white rounded-lg border border-gray-200 p-4">
+            <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+              <span class="w-1 h-4 bg-green-500 rounded"></span>
+              운영체제 <span class="text-red-500">*</span>
+            </h3>
+            <select
+              id="detail-os"
+              class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">선택하세요</option>
+            </select>
+          </div>
+
+          <!-- 특징 -->
+          <div class="bg-white rounded-lg border border-gray-200 p-4">
+            <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+              <span class="w-1 h-4 bg-purple-500 rounded"></span>
+              특징 내용 <span class="text-red-500">*</span>
+            </h3>
+            <textarea
+              id="detail-feature"
+              placeholder="해당 운영체제에서의 특징, 주의사항, 설치 방법 등을 입력하세요"
+              rows="8"
+              class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 resize-none"
+            ></textarea>
+            <p class="mt-2 text-xs text-gray-400">
+              드라이버 호환성, 설치 시 주의사항, 특이사항 등을 상세히 기록해주세요.
+            </p>
+          </div>
+        </div>
+
+        <!-- 패널 푸터 -->
+        <div class="bg-white border-t border-gray-200 px-6 py-4 flex items-center justify-between shrink-0">
+          <button
+            id="detail-delete-btn"
+            onclick="deleteCurrentFeature()"
+            class="hidden px-4 py-2 border border-red-500 text-red-500 rounded text-sm font-medium hover:bg-red-50"
+          >
+            삭제
+          </button>
+          <div id="detail-delete-placeholder"></div>
+          <div class="flex gap-2">
+            <button
+              onclick="closeDetailPanel()"
+              class="px-4 py-2 border border-gray-300 text-gray-700 rounded text-sm font-medium hover:bg-gray-50"
+            >
+              취소
+            </button>
+            <button
+              id="detail-save-btn"
+              onclick="saveFeature()"
+              class="px-6 py-2 bg-blue-500 text-white rounded text-sm font-medium hover:bg-blue-600"
+            >
+              등록
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 데이터
+    const categories = ['MINI PC', '데스크탑', '노트북', '모니터', '프린터', '서버', '태블릿PC'];
+    
+    const subCategories = {
+      'MINI PC': ['메인보드', '그래픽카드', '사운드', 'LAN'],
+      '데스크탑': ['메인보드', '그래픽카드', '사운드', 'LAN', '칩셋'],
+      '노트북': ['메인보드', '그래픽카드', '사운드', 'LAN', '무선LAN'],
+      '모니터': ['패널', '드라이버'],
+      '프린터': ['드라이버', '펌웨어'],
+      '서버': ['메인보드', 'RAID', 'LAN'],
+      '태블릿PC': ['드라이버', '펌웨어']
+    };
+
+    const groups = ['메인보드', '그래픽카드', '사운드카드', '네트워크', '칩셋', 'BIOS'];
+    
+    const subGroups = {
+      '메인보드': ['Intel_D945GCLF', 'Intel_H110', 'AMD_B450', 'Intel_Z490', 'Intel_H510'],
+      '그래픽카드': ['NVIDIA_GTX1060', 'NVIDIA_RTX3080', 'AMD_RX580', 'Intel_UHD630'],
+      '사운드카드': ['Realtek_ALC892', 'Realtek_ALC887', 'Creative_SB'],
+      '네트워크': ['Realtek_RTL8111', 'Intel_I219', 'Intel_I225'],
+      '칩셋': ['Intel_100Series', 'Intel_200Series', 'AMD_X570'],
+      'BIOS': ['AMI', 'Phoenix', 'Award']
+    };
+
+    const operatingSystems = [
+      'Win11', 'Win10 64bit', 'Win10 32bit', 'Win8.1 64bit', 'Win8.1 32bit',
+      'Win8 64bit', 'Win8 32bit', 'Win7 64bit', 'Win7 32bit', 'WinXP',
+      'Windows Vista', 'LINUX', 'DOS'
+    ];
+
+    const features = [
+      { 
+        id: 1, 
+        category: 'MINI PC', 
+        subCategory: '메인보드', 
+        group: '메인보드', 
+        subGroup: 'Intel_D945GCLF',
+        os: 'Win10 64bit',
+        feature: 'Intel D945GCLF 메인보드는 Windows 10 64bit에서 최신 드라이버 설치 시 정상 동작합니다. Legacy 모드로 설치 권장.'
+      },
+      { 
+        id: 2, 
+        category: 'MINI PC', 
+        subCategory: '메인보드', 
+        group: '메인보드', 
+        subGroup: 'Intel_D945GCLF',
+        os: 'Win7 64bit',
+        feature: 'Windows 7 64bit 환경에서 USB 3.0 드라이버 별도 설치 필요. AHCI 모드 지원.'
+      },
+      { 
+        id: 3, 
+        category: '데스크탑', 
+        subCategory: '메인보드', 
+        group: '메인보드', 
+        subGroup: 'Intel_H510',
+        os: 'Win11',
+        feature: 'Windows 11 정식 지원. TPM 2.0 및 Secure Boot 활성화 필요. UEFI 모드 설치 권장.'
+      },
+      { 
+        id: 4, 
+        category: '데스크탑', 
+        subCategory: '그래픽카드', 
+        group: '그래픽카드', 
+        subGroup: 'Intel_UHD630',
+        os: 'Win10 64bit',
+        feature: 'Intel UHD Graphics 630 내장 그래픽. 최신 드라이버로 4K 60Hz 출력 지원.'
+      },
+      { 
+        id: 5, 
+        category: '노트북', 
+        subCategory: '무선LAN', 
+        group: '네트워크', 
+        subGroup: 'Intel_I225',
+        os: 'Win10 64bit',
+        feature: 'Intel Wi-Fi 6 AX201 지원. 최신 드라이버 설치 시 Bluetooth 5.0 동시 지원.'
+      },
+      { 
+        id: 6, 
+        category: 'MINI PC', 
+        subCategory: '사운드', 
+        group: '사운드카드', 
+        subGroup: 'Realtek_ALC892',
+        os: 'Win10 64bit',
+        feature: 'Realtek HD Audio 드라이버 설치 필요. 5.1채널 출력 지원.'
+      },
+      { 
+        id: 7, 
+        category: '데스크탑', 
+        subCategory: 'LAN', 
+        group: '네트워크', 
+        subGroup: 'Realtek_RTL8111',
+        os: 'Win7 64bit',
+        feature: 'Realtek RTL8111H 기가비트 이더넷. Windows 7 설치 시 드라이버 별도 다운로드 필요.'
+      },
+      { 
+        id: 8, 
+        category: '서버', 
+        subCategory: 'RAID', 
+        group: '메인보드', 
+        subGroup: 'Intel_H510',
+        os: 'Win Server 2019',
+        feature: 'Intel RST RAID 지원. RAID 0, 1, 5, 10 구성 가능. 드라이버 F6 설치 필요.'
+      }
+    ];
+
+    // 상태
+    let currentPage = 1;
+    const ITEMS_PER_PAGE = 10;
+    let selectedRows = [];
+    let currentFeature = null;
+
+    // 초기화
+    function init() {
+      populateSelects();
+      applyFilters();
+    }
+
+    // 셀렉트 박스 채우기
+    function populateSelects() {
+      const categorySelect = document.getElementById('search-category');
+      const groupSelect = document.getElementById('search-group');
+      const detailCategorySelect = document.getElementById('detail-category');
+      const detailGroupSelect = document.getElementById('detail-group');
+      const osSelect = document.getElementById('detail-os');
+      
+      categorySelect.innerHTML = '<option value="">전체</option>' + 
+        categories.map(c => `<option value="${c}">${c}</option>`).join('');
+      
+      groupSelect.innerHTML = '<option value="">전체</option>' + 
+        groups.map(g => `<option value="${g}">${g}</option>`).join('');
+      
+      detailCategorySelect.innerHTML = '<option value="">선택</option>' + 
+        categories.map(c => `<option value="${c}">${c}</option>`).join('');
+      
+      detailGroupSelect.innerHTML = '<option value="">선택</option>' + 
+        groups.map(g => `<option value="${g}">${g}</option>`).join('');
+      
+      osSelect.innerHTML = '<option value="">선택하세요</option>' + 
+        operatingSystems.map(os => `<option value="${os}">${os}</option>`).join('');
+    }
+
+    // 하위 카테고리 업데이트
+    function updateSubCategories() {
+      const category = document.getElementById('search-category').value;
+      const subCategorySelect = document.getElementById('search-subcategory');
+      
+      if (category && subCategories[category]) {
+        subCategorySelect.disabled = false;
+        subCategorySelect.innerHTML = '<option value="">전체</option>' +
+          subCategories[category].map(s => `<option value="${s}">${s}</option>`).join('');
+      } else {
+        subCategorySelect.disabled = true;
+        subCategorySelect.innerHTML = '<option value="">전체</option>';
+      }
+    }
+
+    // 하위 그룹 업데이트
+    function updateSubGroups() {
+      const group = document.getElementById('search-group').value;
+      const subGroupSelect = document.getElementById('search-subgroup');
+      
+      if (group && subGroups[group]) {
+        subGroupSelect.disabled = false;
+        subGroupSelect.innerHTML = '<option value="">전체</option>' +
+          subGroups[group].map(s => `<option value="${s}">${s}</option>`).join('');
+      } else {
+        subGroupSelect.disabled = true;
+        subGroupSelect.innerHTML = '<option value="">전체</option>';
+      }
+    }
+
+    // 상세 패널 하위 카테고리 업데이트
+    function updateDetailSubCategories() {
+      const category = document.getElementById('detail-category').value;
+      const subCategorySelect = document.getElementById('detail-subcategory');
+      
+      if (category && subCategories[category]) {
+        subCategorySelect.disabled = false;
+        subCategorySelect.innerHTML = '<option value="">선택</option>' +
+          subCategories[category].map(s => `<option value="${s}">${s}</option>`).join('');
+      } else {
+        subCategorySelect.disabled = true;
+        subCategorySelect.innerHTML = '<option value="">선택</option>';
+      }
+    }
+
+    // 상세 패널 하위 그룹 업데이트
+    function updateDetailSubGroups() {
+      const group = document.getElementById('detail-group').value;
+      const subGroupSelect = document.getElementById('detail-subgroup');
+      
+      if (group && subGroups[group]) {
+        subGroupSelect.disabled = false;
+        subGroupSelect.innerHTML = '<option value="">선택</option>' +
+          subGroups[group].map(s => `<option value="${s}">${s}</option>`).join('');
+      } else {
+        subGroupSelect.disabled = true;
+        subGroupSelect.innerHTML = '<option value="">선택</option>';
+      }
+    }
+
+    // 필터 적용
+    function applyFilters() {
+      const category = document.getElementById('search-category').value;
+      const subCategory = document.getElementById('search-subcategory').value;
+      const group = document.getElementById('search-group').value;
+      const subGroup = document.getElementById('search-subgroup').value;
+      
+      let filtered = features.filter(f => {
+        const matchCategory = !category || f.category === category;
+        const matchSubCategory = !subCategory || f.subCategory === subCategory;
+        const matchGroup = !group || f.group === group;
+        const matchSubGroup = !subGroup || f.subGroup === subGroup;
+        return matchCategory && matchSubCategory && matchGroup && matchSubGroup;
+      });
+      
+      currentPage = 1;
+      renderTable(filtered);
+      renderPagination(filtered);
+      updateTotalCount(filtered.length);
+    }
+
+    // 테이블 렌더링
+    function renderTable(filteredFeatures) {
+      const tbody = document.getElementById('feature-tbody');
+      const emptyState = document.getElementById('empty-state');
+      
+      const totalPages = Math.ceil(filteredFeatures.length / ITEMS_PER_PAGE);
+      const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+      const endIdx = startIdx + ITEMS_PER_PAGE;
+      const pageFeatures = filteredFeatures.slice(startIdx, endIdx);
+      
+      if (pageFeatures.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      emptyState.classList.add('hidden');
+      
+      tbody.innerHTML = pageFeatures.map(feature => {
+        const osClass = feature.os.includes('Win11') ? 'bg-blue-100 text-blue-600' :
+                        feature.os.includes('Win10') ? 'bg-green-100 text-green-600' :
+                        feature.os.includes('Win7') ? 'bg-orange-100 text-orange-600' :
+                        'bg-gray-100 text-gray-600';
+        
+        return `
+          <tr
+            onclick="selectFeature(${feature.id})"
+            class="border-b border-gray-100 cursor-pointer transition-colors ${
+              currentFeature?.id === feature.id ? 'bg-blue-50' : 'hover:bg-gray-50'
+            }"
+          >
+            <td class="py-3 px-3 text-center" onclick="event.stopPropagation()">
+              <input
+                type="checkbox"
+                ${selectedRows.includes(feature.id) ? 'checked' : ''}
+                onchange="toggleRow(${feature.id})"
+                class="w-4 h-4 rounded"
+              />
+            </td>
+            <td class="py-3 px-3">
+              <span class="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">
+                ${feature.category}
+              </span>
+            </td>
+            <td class="py-3 px-3 text-gray-600 text-xs">${feature.subCategory}</td>
+            <td class="py-3 px-3 text-gray-600 text-xs font-mono">${feature.subGroup}</td>
+            <td class="py-3 px-3">
+              <span class="px-2 py-0.5 rounded text-xs font-medium ${osClass}">
+                ${feature.os}
+              </span>
+            </td>
+            <td class="py-3 px-3">
+              <p class="truncate max-w-md ${currentFeature?.id === feature.id ? 'text-blue-700' : 'text-gray-700'}">
+                ${feature.feature}
+              </p>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      
+      updateSelectAllCheckbox(pageFeatures);
+    }
+
+    // 페이지네이션 렌더링
+    function renderPagination(filteredFeatures) {
+      const totalPages = Math.ceil(filteredFeatures.length / ITEMS_PER_PAGE);
+      
+      const startIdx = (currentPage - 1) * ITEMS_PER_PAGE + 1;
+      const endIdx = Math.min(currentPage * ITEMS_PER_PAGE, filteredFeatures.length);
+      
+      document.getElementById('pagination-info').textContent = 
+        filteredFeatures.length > 0 ? `${startIdx}-${endIdx} / ${filteredFeatures.length}건` : '0건';
+      
+      if (totalPages <= 1) {
+        document.getElementById('pagination-buttons').innerHTML = '<div></div>';
+        return;
+      }
+      
+      const maxVisible = 5;
+      let start = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+      let end = Math.min(totalPages, start + maxVisible - 1);
+      
+      if (end - start + 1 < maxVisible) {
+        start = Math.max(1, end - maxVisible + 1);
+      }
+      
+      let pages = [];
+      for (let i = start; i <= end; i++) {
+        pages.push(i);
+      }
+      
+      const buttonsHtml = `
+        <button
+          onclick="goToPage(1)"
+          ${currentPage === 1 ? 'disabled' : ''}
+          class="px-2 py-1 text-xs rounded ${currentPage === 1 ? 'text-gray-300' : 'text-gray-600 hover:bg-gray-100'}"
+        >«</button>
+        <button
+          onclick="goToPage(${Math.max(1, currentPage - 1)})"
+          ${currentPage === 1 ? 'disabled' : ''}
+          class="px-2 py-1 text-xs rounded ${currentPage === 1 ? 'text-gray-300' : 'text-gray-600 hover:bg-gray-100'}"
+        >‹</button>
+        ${pages.map(p => `
+          <button
+            onclick="goToPage(${p})"
+            class="px-2.5 py-1 text-xs rounded ${p === currentPage ? 'bg-blue-500 text-white' : 'text-gray-600 hover:bg-gray-100'}"
+          >${p}</button>
+        `).join('')}
+        <button
+          onclick="goToPage(${Math.min(totalPages, currentPage + 1)})"
+          ${currentPage === totalPages ? 'disabled' : ''}
+          class="px-2 py-1 text-xs rounded ${currentPage === totalPages ? 'text-gray-300' : 'text-gray-600 hover:bg-gray-100'}"
+        >›</button>
+        <button
+          onclick="goToPage(${totalPages})"
+          ${currentPage === totalPages ? 'disabled' : ''}
+          class="px-2 py-1 text-xs rounded ${currentPage === totalPages ? 'text-gray-300' : 'text-gray-600 hover:bg-gray-100'}"
+        >»</button>
+      `;
+      
+      document.getElementById('pagination-buttons').innerHTML = buttonsHtml;
+    }
+
+    // 페이지 이동
+    function goToPage(page) {
+      currentPage = page;
+      applyFilters();
+    }
+
+    // 총 개수 업데이트
+    function updateTotalCount(count) {
+      document.getElementById('total-count').textContent = count;
+    }
+
+    // 검색 초기화
+    function resetSearch() {
+      document.getElementById('search-category').value = '';
+      document.getElementById('search-subcategory').value = '';
+      document.getElementById('search-subcategory').disabled = true;
+      document.getElementById('search-group').value = '';
+      document.getElementById('search-subgroup').value = '';
+      document.getElementById('search-subgroup').disabled = true;
+      currentPage = 1;
+      applyFilters();
+    }
+
+    // 행 선택
+    function toggleRow(id) {
+      if (selectedRows.includes(id)) {
+        selectedRows = selectedRows.filter(i => i !== id);
+      } else {
+        selectedRows.push(id);
+      }
+      updateSelectedCount();
+      applyFilters();
+    }
+
+    // 전체 선택
+    function toggleSelectAll() {
+      const filtered = getFilteredFeatures();
+      const pageFeatures = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+      const pageIds = pageFeatures.map(f => f.id);
+      
+      const allSelected = pageIds.every(id => selectedRows.includes(id));
+      
+      if (allSelected) {
+        selectedRows = selectedRows.filter(id => !pageIds.includes(id));
+      } else {
+        selectedRows = [...new Set([...selectedRows, ...pageIds])];
+      }
+      
+      updateSelectedCount();
+      applyFilters();
+    }
+
+    // 전체 선택 체크박스 업데이트
+    function updateSelectAllCheckbox(pageFeatures) {
+      const selectAll = document.getElementById('select-all');
+      const pageIds = pageFeatures.map(f => f.id);
+      selectAll.checked = pageFeatures.length > 0 && pageIds.every(id => selectedRows.includes(id));
+    }
+
+    // 선택 개수 업데이트
+    function updateSelectedCount() {
+      document.getElementById('selected-count').textContent = selectedRows.length;
+      const deleteBtn = document.getElementById('delete-btn');
+      
+      if (selectedRows.length > 0) {
+        deleteBtn.className = 'px-3 py-1.5 border rounded text-xs font-medium border-red-500 text-red-500 hover:bg-red-50';
+      } else {
+        deleteBtn.className = 'px-3 py-1.5 border rounded text-xs font-medium border-gray-300 text-gray-400';
+      }
+    }
+
+    // 필터링된 특징 가져오기
+    function getFilteredFeatures() {
+      const category = document.getElementById('search-category').value;
+      const subCategory = document.getElementById('search-subcategory').value;
+      const group = document.getElementById('search-group').value;
+      const subGroup = document.getElementById('search-subgroup').value;
+      
+      return features.filter(f => {
+        const matchCategory = !category || f.category === category;
+        const matchSubCategory = !subCategory || f.subCategory === subCategory;
+        const matchGroup = !group || f.group === group;
+        const matchSubGroup = !subGroup || f.subGroup === subGroup;
+        return matchCategory && matchSubCategory && matchGroup && matchSubGroup;
+      });
+    }
+
+    // 특징 선택
+    function selectFeature(id) {
+      const feature = features.find(f => f.id === id);
+      if (feature) {
+        openDetailPanel(feature);
+      }
+    }
+
+    // 상세 패널 열기
+    function openDetailPanel(feature) {
+      const listPanel = document.getElementById('list-panel');
+      const detailPanel = document.getElementById('detail-panel');
+      
+      listPanel.className = 'w-[70%] bg-white flex flex-col h-full transition-all';
+      detailPanel.classList.remove('hidden');
+      
+      if (feature) {
+        // 수정 모드
+        currentFeature = { ...feature };
+        
+        document.getElementById('detail-title').textContent = '특징 정보 수정';
+        document.getElementById('detail-subtitle').textContent = `${feature.subGroup} - ${feature.os}`;
+        document.getElementById('detail-delete-btn').classList.remove('hidden');
+        document.getElementById('detail-delete-placeholder').innerHTML = '';
+        document.getElementById('detail-save-btn').textContent = '수정';
+        
+        // 폼 채우기
+        document.getElementById('detail-category').value = feature.category;
+        updateDetailSubCategories();
+        document.getElementById('detail-subcategory').value = feature.subCategory;
+        
+        document.getElementById('detail-group').value = feature.group;
+        updateDetailSubGroups();
+        document.getElementById('detail-subgroup').value = feature.subGroup;
+        
+        document.getElementById('detail-os').value = feature.os;
+        document.getElementById('detail-feature').value = feature.feature;
+      } else {
+        // 신규 등록 모드
+        const searchCategory = document.getElementById('search-category').value;
+        const searchSubCategory = document.getElementById('search-subcategory').value;
+        const searchGroup = document.getElementById('search-group').value;
+        const searchSubGroup = document.getElementById('search-subgroup').value;
+        
+        currentFeature = { 
+          id: null, 
+          category: searchCategory || '', 
+          subCategory: searchSubCategory || '',
+          group: searchGroup || '',
+          subGroup: searchSubGroup || '',
+          os: '',
+          feature: ''
+        };
+        
+        document.getElementById('detail-title').textContent = '신규 특징 등록';
+        document.getElementById('detail-subtitle').textContent = '';
+        document.getElementById('detail-delete-btn').classList.add('hidden');
+        document.getElementById('detail-delete-placeholder').innerHTML = '<div></div>';
+        document.getElementById('detail-save-btn').textContent = '등록';
+        
+        // 폼 초기화
+        document.getElementById('detail-category').value = searchCategory || '';
+        if (searchCategory) {
+          updateDetailSubCategories();
+          document.getElementById('detail-subcategory').value = searchSubCategory || '';
+        } else {
+          document.getElementById('detail-subcategory').disabled = true;
+          document.getElementById('detail-subcategory').innerHTML = '<option value="">선택</option>';
+        }
+        
+        document.getElementById('detail-group').value = searchGroup || '';
+        if (searchGroup) {
+          updateDetailSubGroups();
+          document.getElementById('detail-subgroup').value = searchSubGroup || '';
+        } else {
+          document.getElementById('detail-subgroup').disabled = true;
+          document.getElementById('detail-subgroup').innerHTML = '<option value="">선택</option>';
+        }
+        
+        document.getElementById('detail-os').value = '';
+        document.getElementById('detail-feature').value = '';
+      }
+    }
+
+    // 상세 패널 닫기
+    function closeDetailPanel() {
+      const listPanel = document.getElementById('list-panel');
+      const detailPanel = document.getElementById('detail-panel');
+      
+      listPanel.className = 'w-full bg-white flex flex-col h-full transition-all';
+      detailPanel.classList.add('hidden');
+      
+      currentFeature = null;
+      applyFilters();
+    }
+
+    // 삭제 선택된 항목
+    function deleteSelected() {
+      if (selectedRows.length === 0) return;
+      
+      if (confirm(`선택한 ${selectedRows.length}개의 항목을 삭제하시겠습니까?`)) {
+        selectedRows = [];
+        if (currentFeature && selectedRows.includes(currentFeature.id)) {
+          closeDetailPanel();
+        }
+        updateSelectedCount();
+        applyFilters();
+        alert('삭제되었습니다.');
+      }
+    }
+
+    // 현재 특징 삭제
+    function deleteCurrentFeature() {
+      if (!currentFeature || !currentFeature.id) return;
+      
+      if (confirm('이 항목을 삭제하시겠습니까?')) {
+        closeDetailPanel();
+        alert('삭제되었습니다.');
+      }
+    }
+
+    // 저장
+    function saveFeature() {
+      const category = document.getElementById('detail-category').value;
+      const subCategory = document.getElementById('detail-subcategory').value;
+      const group = document.getElementById('detail-group').value;
+      const subGroup = document.getElementById('detail-subgroup').value;
+      const os = document.getElementById('detail-os').value;
+      const feature = document.getElementById('detail-feature').value;
+      
+      if (!category || !subCategory || !group || !subGroup) {
+        alert('분류 정보를 모두 선택해주세요.');
+        return;
+      }
+      
+      if (!os) {
+        alert('운영체제를 선택해주세요.');
+        return;
+      }
+      
+      if (!feature) {
+        alert('특징 내용을 입력해주세요.');
+        return;
+      }
+      
+      if (currentFeature && currentFeature.id) {
+        alert('특징 정보가 수정되었습니다.');
+      } else {
+        alert('새 특징이 등록되었습니다.');
+      }
+      
+      closeDetailPanel();
+    }
+
+    // 초기화 실행
+    init();
+  </script>
+</body>
+</html>
